@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffd100" />
+<title>M&amp;M'S Mix &amp; Match</title>
+<style>
+  /* Same look as Choco Crush (index.html), from the M&M'S Character Book: flat brand colour, one big arc,
+     lots of white, All Together type, characters only on plain colour. */
+  @font-face{font-family:'All Together Serif';src:url(assets/fonts/AllTogetherSerif-CnBold.otf) format('opentype');font-weight:700;font-display:block}
+  @font-face{font-family:'All Together Serif Wide';src:url(assets/fonts/AllTogetherSerif-WideBlk.otf) format('opentype');font-weight:900;font-display:block}
+  @font-face{font-family:'All Together Sans';src:url(assets/fonts/AllTogetherSans-CnBold.otf) format('opentype');font-weight:700;font-display:block}
+  :root{
+    --sans:'All Together Sans','Arial Narrow',Arial,sans-serif;
+    --serif:'All Together Serif',Rockwell,Georgia,serif;
+    --wide:'All Together Serif Wide','All Together Serif',Rockwell,Georgia,serif;
+    --yellow:#ffd100; --brown:#591f05; --red:#d60000; --green:#00b036; --blue:#0e74e1; --tint:#fff3bf;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* 1rem tracks the viewport: 16px on a 430x900 phone, ~34px on a 1080x1920 kiosk */
+  html{font-size:clamp(12px,min(3.72vw,1.78vh),64px)}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  body{font-family:var(--sans);font-weight:700;color:var(--brown);user-select:none;-webkit-user-select:none;background:var(--yellow)}
+  img{-webkit-user-drag:none;user-select:none}
+  #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+  #app{position:relative;z-index:1;height:100%}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;overflow:hidden}
+  .screen.active{display:flex;animation:fadeIn .35s ease both}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(1.2rem)}to{opacity:1;transform:none}}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* ---------- Buttons ---------- */
+  .btn{font:700 1.5rem/1 var(--serif);color:#fff;background:var(--red);border:none;border-radius:999px;padding:1rem 2.6rem 1.05rem;margin:.3rem;cursor:pointer;transition:transform .1s}
+  .btn:active{transform:scale(.95)}
+  .btn.alt{color:var(--brown);background:#fff;box-shadow:inset 0 0 0 .16rem var(--brown)}
+  .btn.small{font-size:1.15rem;padding:.8rem 1.6rem .85rem}
+  .btn.big{font-size:2.2rem;padding:1.05rem 4rem 1.15rem}
+  .sq{width:4.2rem;height:4.2rem;border-radius:50%;border:none;cursor:pointer;position:relative;padding:0;color:var(--brown);background:var(--yellow);
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;transition:transform .1s}
+  .sq:active{transform:scale(.93)}
+  .sq > svg{width:58%;height:58%}
+  .sq.off{background:#eee6df;color:#9b7f70}
+  .off .wave{display:none}
+  .slash{display:none}
+  .off .slash{display:block}
+  /* white border round the M&M'S logo */
+  .brand{display:block;aspect-ratio:692/222;height:auto;object-fit:contain;pointer-events:none;
+    filter:drop-shadow(var(--b) 0 0 #fff) drop-shadow(calc(var(--b) * -1) 0 0 #fff) drop-shadow(0 var(--b) 0 #fff) drop-shadow(0 calc(var(--b) * -1) 0 #fff)}
+
+  /* ---------- Start screen ---------- */
+  #titleScreen{background:#fff;container-type:size}
+  .ts-arc{position:absolute;left:50%;bottom:53cqh;width:max(94cqh,150cqw);aspect-ratio:1;border-radius:50%;background:var(--yellow);transform:translateX(-50%)}
+  .ts-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:9/16;width:min(100cqw,calc(100cqh * 9 / 16));container-type:size}
+  .ts-stage > *{position:absolute}
+  .ts-brand{--b:.75cqw;left:17%;top:5.2%;width:66%}
+  .ts-title{left:0;right:0;top:19.6%;margin:0;text-align:center;font:900 16cqw/.86 var(--wide);letter-spacing:-.02em}
+  .ts-dare{left:0;right:0;top:37.2%;margin:0;text-align:center;font-size:5cqw;line-height:1.2}
+  .ts-crew{left:3%;top:49%;width:94%;height:auto;pointer-events:none}
+  .ts-play{left:50%;bottom:5%;margin:0;width:50%;translate:-50% 0;padding:3.6cqw 0 4cqw;font-size:9cqw}
+  .ts-gear{right:6%;bottom:6.2%;width:12cqw;height:12cqw}
+  .ts-stage:not(.ready) > *{opacity:0}
+  .ts-stage.ready > *{animation:rise .6s ease-out both}
+  .ts-stage.ready .ts-crew{animation-delay:.15s}
+  .ts-stage.ready .ts-play,.ts-stage.ready .ts-gear{animation-delay:.3s}
+
+  /* ---------- Game ---------- */
+  #gameScreen{background:var(--yellow)}
+  #gameScreen::before{content:"";position:absolute;left:50%;top:76vh;width:max(150vw,94vh);aspect-ratio:1;border-radius:50%;background:#fff;transform:translateX(-50%)}
+  #gameScreen > *{position:relative;z-index:1}
+  .topbar{width:100%;max-width:44rem;flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem .4rem;padding:1.4rem 1.2rem 0;text-align:center}
+  .game-brand{--b:.22rem;width:13.5rem;grid-column:1 / -1;justify-self:center}
+  .tb-side:nth-of-type(1){text-align:left}
+  .tb-side:last-child{text-align:right}
+  .tb-label{font-size:1.05rem;line-height:1}
+  .tb-num{font:700 2.5rem/1.05 var(--serif);font-variant-numeric:tabular-nums}
+  .tb-num small{font-size:.6em;opacity:.55}
+  #timeBadge{display:inline-block;transform-origin:100% 60%}
+  #timeBadge.low{color:var(--red);animation:lowPulse .5s ease-in-out infinite alternate}
+  @keyframes lowPulse{to{transform:scale(1.14)}}
+  .meters{position:relative;width:100%;max-width:44rem;padding:.9rem 1.2rem 0;flex:0 0 auto}
+  .meter{position:relative;height:.4rem;border-radius:999px;background:#fff}
+  .meter i{display:block;height:100%;width:100%;border-radius:999px;background:var(--brown)}
+  .meter i.low{background:var(--red)}
+  #gameScreen::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 .7rem var(--red)}
+  #gameScreen.hurry::after{animation:hurry .5s ease-in-out infinite alternate}
+  @keyframes hurry{from{opacity:.15}to{opacity:1}}
+  .game-mid{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+  /* messages sit over the timer bar, which is idle while they show */
+  .note{position:absolute;left:0;right:0;top:calc(.9rem + .2rem);display:flex;justify-content:center;transform:translateY(-50%);pointer-events:none}
+  .note span{padding:.6rem 1.3rem;border-radius:999px;background:#fff;font-size:1.3rem;line-height:1;animation:pop .25s ease-out}
+  .note span:empty{display:none}
+  /* --cols, --cw (card width) and --gap come from layoutGrid(): the biggest 4:5 cards that fit the screen */
+  .grid{--cols:3;--cw:6rem;--gap:.6rem;display:grid;grid-template-columns:repeat(var(--cols),var(--cw));grid-auto-rows:calc(var(--cw) * 1.25);gap:var(--gap)}
+  .tile{position:relative;border:0;padding:0;margin:0;background:none;cursor:pointer;perspective:50rem;font:inherit;color:inherit}
+  .tile .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}
+  .tile.up .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:1.1rem;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 .22rem #fff}
+  /* back.png: yellow circle with the m centred by its actual edges (text centring would sit it low) */
+  .back{background:var(--brown) url(assets/cards/back.png) center/56% no-repeat}
+  .front{transform:rotateY(180deg);background:var(--c)}
+  .front img{position:absolute;pointer-events:none}
+  .front.char img{left:5%;width:90%;bottom:7%;height:85%;object-fit:contain;object-position:50% 100%}
+  .front.candy::before{content:"";position:absolute;left:50%;top:50%;width:68%;aspect-ratio:1;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+  .front.candy img{left:50%;top:50%;width:46%;height:46%;object-fit:contain;transform:translate(-50%,-50%)}
+  .tile:disabled{cursor:default}
+  .tile.miss{animation:miss .38s ease-in-out}
+  @keyframes miss{20%,60%{transform:translateX(-4%)}40%,80%{transform:translateX(4%)}}
+  .tile.got{animation:got .45s ease-out}
+  @keyframes got{50%{transform:scale(1.07)}}
+  .tile.done .front::after{content:"";position:absolute;top:5%;right:5%;width:24%;aspect-ratio:1;border-radius:50%;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23591f05' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
+  /* after the round, cards that were never matched get a brown tint */
+  .gone .tile:not(.done) .front::after{content:"";position:absolute;inset:0;background:rgba(89,31,5,.5)}
+  #gameScreen > .float{position:absolute;z-index:5;transform:translate(-50%,-50%);font:700 2.2rem/1 var(--serif);color:#fff;pointer-events:none;
+    -webkit-text-stroke:.3rem var(--brown);paint-order:stroke fill;animation:floatUp 1s ease-out both}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-140%)}}
+  .tray{flex:0 0 auto;width:100%;display:flex;justify-content:center;padding:.2rem 1rem calc(1.4rem + env(safe-area-inset-bottom))}
+  #btnMenu{width:3.8rem;height:3.8rem;background:#fff;box-shadow:inset 0 0 0 .16rem var(--brown)}
+
+  /* ---------- Cards (modal) ---------- */
+  /* no stacking context on .modal itself, so the win rain (#fx, 60) falls between the tint (40) and the card (65) */
+  .modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem}
+  .modal::before{content:"";position:fixed;inset:0;z-index:40;background:rgba(89,31,5,.72)}
+  .modal.hidden{display:none}
+  .card{position:relative;z-index:65;width:min(92vw,25rem);padding:2.2rem 1.6rem 1.5rem;border-radius:2rem;text-align:center;background:#fff;animation:rise .35s ease-out both}
+  .card h2{margin:0 0 .7rem;font:700 2.9rem/1 var(--serif)}
+  .card p{text-wrap:balance;margin:.6rem 0;font-size:1.25rem;line-height:1.35}
+  .card p.prize{padding:.8rem 1rem;border-radius:1rem;background:var(--yellow)}
+  .card .btns{display:flex;flex-direction:column;align-items:center;margin-top:1.1rem}
+  .card .row{display:flex;justify-content:center;flex-wrap:wrap}
+  .final-score{font:900 3.1rem/1.1 var(--wide);letter-spacing:-.02em}
+  .final-score.win{color:var(--red)}
+  .badge-best{display:inline-block;padding:.45rem 1rem;border-radius:999px;background:var(--yellow);font-size:1.1rem;line-height:1}
+  .results{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:1rem 0 0}
+  .results.four{grid-template-columns:repeat(2,1fr)}
+  .results .res{background:var(--tint);border-radius:.9rem;padding:.65rem .3rem .55rem}
+  .results span{display:block;font-size:.95rem;line-height:1.1}
+  .results b{display:block;font:700 1.5rem/1.2 var(--serif)}
+  .pair-demo{display:flex;justify-content:center;gap:.6rem;margin:.4rem 0 1rem;--cw:4.6rem}
+  .pair-demo .face{position:relative;width:4.6rem;height:5.75rem;transform:none}
+  .howto{text-wrap:pretty;text-align:left;font-size:1.12rem;line-height:1.3;margin:0;padding-left:1.3rem}
+  .howto li{margin:.55rem 0}
+  .toggles{display:flex;gap:2rem;justify-content:center;margin:1.2rem 0 .3rem}
+  .tg{display:flex;flex-direction:column;align-items:center;gap:.6rem;font-size:1.15rem;line-height:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- START: the seven characters on a plain white backdrop, all at one scale (see assets/README.txt for the brand rules) -->
+  <section id="titleScreen" class="screen active">
+    <div class="ts-arc"></div>
+    <div class="ts-stage" id="tsStage">
+      <img class="brand ts-brand" src="assets/brand-logo.png" alt="M&amp;M'S">
+      <h1 class="ts-title">mix &amp;<br>match</h1>
+      <p class="ts-dare" id="tsDare"></p>
+      <img class="ts-crew" src="assets/crew.webp" width="1175" height="697" alt="Yellow, Purple, Blue, Red, Brown, Green and Orange">
+      <button class="btn ts-play" id="btnPlay">Play</button>
+      <button class="sq ts-gear" id="btnTitleSettings" aria-label="Settings"></button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="screen">
+    <div class="topbar">
+      <img class="brand game-brand" src="assets/brand-logo.png" alt="M&amp;M'S">
+      <div class="tb-side"><div class="tb-label">Pairs</div><div class="tb-num"><span id="hudPairs">0</span><small id="hudTotal">/6</small></div></div>
+      <div class="tb-side"><div class="tb-label">Score</div><div class="tb-num" id="hudScore">0</div></div>
+      <div class="tb-side"><div class="tb-label">Seconds left</div><div class="tb-num" id="timeBadge"><span id="hudTime"></span></div></div>
+    </div>
+    <div class="meters"><div class="meter"><i id="timeFill"></i></div><div class="note"><span id="note"></span></div></div>
+    <div class="game-mid"><div class="grid" id="grid"></div></div>
+    <div class="tray"><button class="sq" id="btnMenu" aria-label="Menu"></button></div>
+  </section>
+</div>
+<div id="modal" class="modal hidden"><div class="card" id="card"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+/* ---------- Kiosk round (promo campaign: one timed round per guest, no levels) ---------- */
+const KIOSK = {
+  time: 45,            // seconds on the clock
+  pairs: 6,            // pairs on the board, 2 to 6 (6 = all twelve cards)
+  winPairs: 6,         // pairs a guest needs to win a gift (lower it to make winning easier)
+  peek: 3,             // seconds every card is shown face up before the clock starts (0 = no peek)
+  matchPoints: 100,    // points for each pair
+  streakBonus: 50,     // extra points for each pair found in a row without a miss
+  secondPoints: 10,    // bonus points for every second left when the board is cleared
+  resultIdle: 25,      // seconds the win / lose card stays up before returning to the start screen
+  menuIdle: 45,        // seconds an untouched menu stays up before returning
+  winText: 'Show this screen to our team to collect your gift.',
+  loseText: 'Have another go!',
+};
+// One pair = a character from the Character Book + the real candy in their colour (assets/cards).
+// Purple has no candy of her own, so she appears on the start screen only.
+const PAIRS = [
+  { id:'red', name:'Red', color:'#d60000' },
+  { id:'orange', name:'Orange', color:'#ff6600' },
+  { id:'yellow', name:'Yellow', color:'#ffd100' },
+  { id:'green', name:'Green', color:'#00a533' },
+  { id:'blue', name:'Blue', color:'#0e74e1' },
+  { id:'brown', name:'Brown', color:'#7c4e2d' },
+];
+
+/* =========================================================
+   Sound (Web Audio, nothing to download)
+   ========================================================= */
+const Sound = (() => {
+  let ac = null, master, sfxBus, musicBus, noiseBuf;
+  let sfxOn = true, musicOn = true, nextT = 0, step = 0;
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  function init(){
+    if (ac){ if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .2;
+    master = ac.createGain(); master.gain.value = .9; master.connect(comp); comp.connect(ac.destination);
+    sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(master);
+    musicBus = ac.createGain(); musicBus.gain.value = musicOn ? .5 : 0; musicBus.connect(master);
+    const dl = ac.createDelay(); dl.delayTime.value = .3;
+    const fb = ac.createGain(); fb.gain.value = .3;
+    const wet = ac.createGain(); wet.gain.value = .22;
+    musicBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    nextT = ac.currentTime + .15;
+    setInterval(scheduler, 30);
+  }
+  function tone({ f = 440, to = 0, d = .15, type = 'sine', v = .2, a = .005, delay = 0, at = null, bus = null, lp = 0 }){
+    if (!ac) return;
+    const t = at != null ? at : ac.currentTime + delay;
+    const o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    let n = o;
+    if (lp){ const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
+    n.connect(g); g.connect(bus || sfxBus);
+    o.start(t); o.stop(t + d + .05);
+  }
+  function noise({ d = .2, v = .2, type = 'bandpass', f = 1000, to = 0, q = 1, delay = 0, at = null, bus = null }){
+    if (!ac) return;
+    const t = at != null ? at : ac.currentTime + delay;
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q;
+    fl.frequency.setValueAtTime(f, t);
+    if (to) fl.frequency.exponentialRampToValueAtTime(to, t + d);
+    const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(bus || sfxBus);
+    s.start(t, Math.random() * .5); s.stop(t + d + .05);
+  }
+  // background music: a relaxed F–Dm–Bb–C loop
+  const PROG = [[41,[57,60,65]],[38,[57,62,65]],[34,[58,62,65]],[36,[55,60,64]]];
+  const ARP = [0,1,2,1,2,1,0,1];
+  const EIGHTH = 60 / 96 / 2;
+  function scheduler(){
+    if (!ac) return;
+    while (nextT < ac.currentTime + .2){ if (musicOn) playStep(step, nextT); nextT += EIGHTH; step++; }
+  }
+  function playStep(s, t){
+    const bar = Math.floor(s / 8) % 4, i = s % 8;
+    const [bass, ch] = PROG[bar], B = musicBus;
+    if (i === 0 || i === 4) tone({ f:mf(bass), d:.55, v:.2, at:t, bus:B, a:.01 });
+    if (i === 0) ch.forEach(n => tone({ f:mf(n), d:EIGHTH * 8, type:'triangle', v:.03, a:.3, at:t, bus:B }));
+    tone({ f:mf(ch[ARP[i]] + 12), d:.3, v:.05, at:t, bus:B });
+    if (i % 2 === 1) noise({ d:.035, v:.03, type:'highpass', f:7500, at:t, bus:B });
+  }
+  return {
+    init,
+    get sfx(){ return sfxOn; }, get music(){ return musicOn; },
+    setSfx(on){ sfxOn = on; if (ac) sfxBus.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .02); },
+    setMusic(on){ musicOn = on; if (ac) musicBus.gain.setTargetAtTime(on ? .5 : 0, ac.currentTime, .05); },
+    suspend(){ if (ac && ac.state === 'running') ac.suspend(); },
+    resume(){ if (ac && ac.state === 'suspended') ac.resume(); },
+    click(){ tone({ f:660, to:760, d:.06, v:.09, type:'triangle' }); },
+    flip(){ noise({ d:.1, v:.13, f:900, to:3400, q:1.1 }); tone({ f:520, to:760, d:.07, v:.04, type:'triangle' }); },
+    match(streak){ const b = 72 + Math.min(streak - 1, 5) * 2;
+      [0, 4, 7, 12].forEach((s, i) => tone({ f:mf(b + s), d:.32, v:.09, type:'triangle', delay:i * .06 })); },
+    miss(){ tone({ f:330, to:250, d:.16, v:.08, type:'triangle' }); tone({ f:250, to:190, d:.2, v:.07, type:'triangle', delay:.12 }); },
+    deal(){ for (let i = 0; i < 6; i++) tone({ f:mf(72 + [0,2,4,7,9,12][i]), d:.12, v:.05, delay:i * .06 }); },
+    go(){ tone({ f:mf(84), d:.25, v:.1, type:'triangle' }); tone({ f:mf(91), d:.3, v:.08, type:'triangle', delay:.08 }); },
+    win(){ [[72,0],[76,.12],[79,.24],[84,.36],[79,.54],[84,.66]].forEach(([n, t]) => {
+      tone({ f:mf(n), d:.4, v:.13, type:'triangle', delay:t }); tone({ f:mf(n - 12), d:.4, v:.07, delay:t }); }); },
+    lose(){ [67,65,63,60].forEach((n, i) => tone({ f:mf(n), to:mf(n) * .97, d:.45, v:.12, type:'triangle', delay:i * .22 })); },
+    tick(urgent){ tone({ f:urgent ? 1650 : 1250, to:urgent ? 1400 : 1050, d:.06, v:urgent ? .12 : .07, type:'square', lp:3200 }); noise({ d:.03, v:urgent ? .08 : .05, type:'highpass', f:4500 }); },
+    timeUp(){ [0,.16,.32].forEach(t => tone({ f:mf(81), to:mf(79), d:.13, v:.12, type:'square', lp:2400, delay:t }));
+      tone({ f:mf(69), to:mf(57), d:.7, v:.14, type:'sawtooth', lp:1800, delay:.5 }); },
+  };
+})();
+
+/* ---------- Saved settings + today's best ---------- */
+const SAVE_KEY = 'mmMixMatch_v1';
+const Save = {
+  data: { sfx:true, music:true, hs:0, hsDay:'' },
+  load(){ try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d) Object.assign(this.data, d); } catch (e) {} },
+  store(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) {} },
+};
+function todayKey(){ const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function recordBest(){
+  const d = Save.data, day = todayKey();
+  if (d.hsDay !== day){ d.hsDay = day; d.hs = 0; }
+  const newBest = G.score > (d.hs || 0);
+  if (newBest) d.hs = G.score;
+  Save.store();
+  return newBest;
+}
+
+/* ---------- Icons ---------- */
+const line = (d, w = 2.4) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON_SFX = line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>');
+const ICON_MUSIC = line('<path d="M9 17V5.5l10-2V15"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/><path class="slash" d="M3 3l18 18"/>');
+const ICON_MENU = line('<path d="M4 7h16M4 12h16M4 17h16"/>', 2.8);
+
+/* =========================================================
+   Game
+   ========================================================= */
+const G = { state:'idle', round:0, tiles:[], open:[], pairs:0, total:6, score:0, shown:0, streak:0, flips:0, misses:0,
+  timeLeft:0, used:0, bonus:0, paused:false, shownSec:-1 };
+const grid = $('grid');
+const faceHTML = (p, kind) => `<span class="face front ${kind}" style="--c:${p.color}"><img src="assets/cards/${p.id}${kind === 'candy' ? '-candy' : ''}.webp" alt=""></span>`;
+const later = ms => new Promise(r => setTimeout(r, ms));
+
+function buildBoard(){
+  const n = Math.max(2, Math.min(PAIRS.length, KIOSK.pairs | 0));
+  const deck = shuffle(shuffle(PAIRS.slice()).slice(0, n).flatMap(p => [{ pair:p, kind:'char' }, { pair:p, kind:'candy' }]));
+  grid.innerHTML = deck.map((c, i) =>
+    `<button class="tile" data-i="${i}"><span class="inner"><span class="face back"></span>${faceHTML(c.pair, c.kind)}</span></button>`).join('');
+  G.tiles = deck.map((c, i) => ({ ...c, i, up:false, done:false, el:grid.children[i] }));
+  G.tiles.forEach(t => label(t));
+  G.total = n;
+  grid.classList.remove('gone');
+}
+// Try 2, 3, 4 and 6 columns and keep whichever gives the biggest cards (3 x 4 on a portrait kiosk, 6 x 2 in landscape).
+function layoutGrid(){
+  const mid = grid.parentElement, W = mid.clientWidth, H = mid.clientHeight, rem = remPx();
+  if (!W || !H) return;
+  const n = G.tiles.length || 12, gap = Math.max(.55 * rem, Math.min(W, H) * .018);
+  let best = null;
+  for (const cols of [2, 3, 4, 6]){
+    const rows = Math.ceil(n / cols);
+    const cw = Math.min((W - 2 * rem - (cols - 1) * gap) / cols, (H - 2 * rem - (rows - 1) * gap) / rows / 1.25);
+    if (!best || cw > best.cw + .5) best = { cols, cw };
+  }
+  grid.style.setProperty('--cols', best.cols);
+  grid.style.setProperty('--cw', Math.floor(best.cw) + 'px');
+  grid.style.setProperty('--gap', gap + 'px');
+}
+function label(t){
+  const what = t.kind === 'char' ? t.pair.name : `${t.pair.name} candy`;
+  t.el.setAttribute('aria-label', t.up || t.done ? what + (t.done ? ', matched' : '') : `Card ${t.i + 1}, face down`);
+}
+function flip(t, up){ t.up = up; t.el.classList.toggle('up', up); label(t); }
+function note(text){ const el = $('note'); el.textContent = text; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+function floatText(text, t){
+  const r = t.el.getBoundingClientRect(), host = $('gameScreen').getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'float'; el.textContent = text;
+  el.style.left = (r.left + r.width / 2 - host.left) + 'px'; el.style.top = (r.top + r.height / 2 - host.top) + 'px';
+  $('gameScreen').appendChild(el); setTimeout(() => el.remove(), 1100);
+}
+function bump(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+function onTile(i){
+  if (G.state !== 'playing' || G.paused) return;
+  const t = G.tiles[i];
+  if (!t || t.up || t.done) return;
+  kioskTouch();
+  if (G.open.length === 2) closeOpen();          // a missed pair is still showing: put it away now
+  flip(t, true); G.flips++; Sound.flip();
+  G.open.push(t);
+  if (G.open.length === 2) check();
+}
+function check(){
+  const [a, b] = G.open;
+  if (a.pair === b.pair){
+    G.open = [];
+    a.done = b.done = true; label(a); label(b);
+    G.pairs++; G.streak++;
+    const pts = KIOSK.matchPoints + KIOSK.streakBonus * (G.streak - 1);
+    G.score += pts;
+    setTimeout(() => { bump(a.el, 'got'); bump(b.el, 'got'); floatText('+' + pts, b); }, 300);
+    Sound.match(G.streak);
+    updateHUD();
+    if (G.pairs === G.total) finish();
+  } else {
+    G.streak = 0; G.misses++;
+    const round = G.round;
+    setTimeout(() => { if (G.round === round && a.up && !a.done){ bump(a.el, 'miss'); bump(b.el, 'miss'); Sound.miss(); } }, 380);
+    G.missTimer = setTimeout(() => { if (G.round === round) closeOpen(); }, 1100);
+  }
+}
+function closeOpen(){
+  clearTimeout(G.missTimer);
+  for (const t of G.open) if (!t.done) flip(t, false);
+  G.open = [];
+}
+
+function updateHUD(){
+  $('hudPairs').textContent = G.pairs;
+  $('hudTotal').textContent = '/' + G.total;
+}
+function updateTimer(){
+  const t = Math.max(0, G.timeLeft), sec = Math.ceil(t - 1e-6);
+  if (sec !== G.shownSec){
+    G.shownSec = sec; $('hudTime').textContent = sec;
+    if (G.state === 'playing' && sec > 0 && sec <= 10) Sound.tick(sec <= 5);
+  }
+  $('timeFill').style.width = Math.min(100, t / KIOSK.time * 100) + '%';
+  const low = sec <= 10 && G.state === 'playing';
+  $('timeBadge').classList.toggle('low', low);
+  $('timeFill').classList.toggle('low', low);
+  $('gameScreen').classList.toggle('hurry', sec <= 5 && G.state === 'playing');
+}
+
+function startRound(){
+  hideModal(); kioskTouch();
+  clearTimeout(G.missTimer);
+  G.round++; rain.length = 0;
+  Object.assign(G, { state:'intro', open:[], pairs:0, score:0, shown:0, streak:0, flips:0, misses:0, timeLeft:KIOSK.time, used:0, bonus:0, paused:false, shownSec:-1 });
+  buildBoard(); updateHUD(); updateTimer(); note('');
+  $('hudScore').textContent = '0';
+  showScreen('gameScreen'); layoutGrid();
+  const win = Math.min(KIOSK.winPairs, G.total);
+  showModal(`<h2>Find the pairs</h2>
+    <div class="pair-demo">${faceHTML(PAIRS[0], 'char')}${faceHTML(PAIRS[0], 'candy')}</div>
+    <p>Match each character with the candy in their colour.<br>${win === G.total ? `All ${WORDS[G.total] || G.total} pairs` : `${win} pairs`} in ${KIOSK.time} seconds wins a gift.</p>`,
+    [{ label:'Start', cls:'big', fn:peek }]);
+}
+async function peek(){
+  hideModal();
+  const round = G.round;
+  Sound.deal();
+  if (KIOSK.peek > 0){
+    G.state = 'peek';
+    G.tiles.forEach((t, k) => setTimeout(() => { if (G.round === round) flip(t, true); }, k * 45));
+    for (let s = KIOSK.peek; s > 0; s--){
+      note(`Have a good look. ${s}`);
+      await later(1000);
+      if (G.round !== round || G.state !== 'peek') return;
+    }
+    G.tiles.forEach(t => flip(t, false));
+    await later(450);
+    if (G.round !== round || G.state !== 'peek') return;
+  }
+  G.state = 'playing'; note('Go.'); Sound.go();
+  setTimeout(() => { if (G.round === round && G.state === 'playing') note(''); }, 1200);
+}
+function timeUp(){
+  if (G.state !== 'playing') return;
+  G.state = 'timeup'; Sound.timeUp(); note('Time’s up.');
+  closeOpen();
+  finish();
+}
+function finish(){
+  const round = G.round, cleared = G.pairs === G.total;
+  const win = G.pairs >= Math.min(KIOSK.winPairs, G.total);
+  if (cleared){ G.bonus = Math.ceil(G.timeLeft - 1e-6) * KIOSK.secondPoints; G.score += G.bonus; }
+  G.state = win ? 'won' : 'lost'; kioskTouch();
+  updateTimer();
+  const newBest = recordBest();
+  // show what was left
+  setTimeout(() => { if (G.round !== round) return; grid.classList.add('gone'); G.tiles.forEach(t => { if (!t.up) flip(t, true); }); }, cleared ? 0 : 700);
+  if (win){ setTimeout(() => { if (G.round === round){ Sound.win(); launchRain(); } }, 500); } else setTimeout(() => { if (G.round === round) Sound.lose(); }, 900);
+  setTimeout(() => {
+    if (G.round !== round) return;
+    const used = Math.round(G.used);
+    const cells = [['Pairs', `${G.pairs}/${G.total}`], ['Time', `${used}s`], ['Today’s best', fmt(Save.data.hs || 0)]];
+    if (G.bonus) cells.splice(2, 0, ['Time bonus', '+' + fmt(G.bonus)]);
+    const results = `<div class="results${cells.length > 3 ? ' four' : ''}">${cells.map(([k, v]) => `<div class="res"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+    const best = newBest ? `<div><span class="badge-best">Today’s high score</span></div>` : '';
+    if (win) showModal(`<h2>You win.</h2><div class="final-score win">${fmt(G.score)}</div>
+      <p>${cleared ? `All ${WORDS[G.total] || G.total} pairs in ${used} seconds.` : `${G.pairs} of ${G.total} pairs.`}</p>
+      <p class="prize">${KIOSK.winText}</p>${best}${results}`, BTNS_AFTER());
+    else showModal(`<h2>${G.pairs >= Math.min(KIOSK.winPairs, G.total) - 1 ? 'So close.' : 'Not today.'}</h2><div class="final-score">${fmt(G.score)}</div>
+      <p>You found ${G.pairs} of ${G.total} pairs. ${KIOSK.loseText}</p>${best}${results}`, BTNS_AFTER());
+  }, win ? 1500 : 1900);
+}
+const BTNS_AFTER = () => [{ label:'Play again', cls:'', fn:startRound }, { label:'Done', cls:'small alt', fn:showTitle }];
+
+/* =========================================================
+   Win rain: the real candies from the Character Book
+   ========================================================= */
+const fxCv = $('fx'), fxCtx = fxCv.getContext('2d');
+let rain = [], vw = 0, vh = 0, fxDPR = 1, fxK = 1, rainWasOn = false;
+const candyImgs = PAIRS.map(p => { const im = new Image(); im.src = `assets/cards/${p.id}-candy.webp`; return im; });
+function remPx(){ return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
+function resizeFx(){
+  vw = window.innerWidth; vh = window.innerHeight; fxDPR = Math.min(window.devicePixelRatio || 1, 2); fxK = remPx() / 16;
+  fxCv.width = vw * fxDPR; fxCv.height = vh * fxDPR;
+}
+function launchRain(){
+  const k = fxK;
+  for (let i = 0; i < 70; i++) rain.push({ x:rand(0, vw), y:rand(-vh * .8, -40 * k), vy:rand(300, 520) * k, size:rand(36, 64) * k,
+    img:candyImgs[i % candyImgs.length], sway:rand(6, 18) * k, ph:rand(0, 6.3), life:6 });
+}
+function drawRain(dt){
+  if (!rain.length){ if (rainWasOn){ fxCtx.setTransform(1, 0, 0, 1, 0, 0); fxCtx.clearRect(0, 0, fxCv.width, fxCv.height); rainWasOn = false; } return; }
+  rainWasOn = true;
+  const g = fxCtx;
+  g.setTransform(fxDPR, 0, 0, fxDPR, 0, 0); g.clearRect(0, 0, vw, vh);
+  for (let i = rain.length - 1; i >= 0; i--){
+    const p = rain[i];
+    p.life -= dt; p.y += p.vy * dt; p.ph += dt * 3;
+    if (p.life <= 0 || p.y > vh + p.size){ rain.splice(i, 1); continue; }
+    if (!p.img.complete || !p.img.naturalWidth) continue;
+    const h = p.size * p.img.naturalHeight / p.img.naturalWidth;
+    g.globalAlpha = Math.min(1, p.life);
+    g.drawImage(p.img, p.x - p.size / 2 + Math.sin(p.ph) * p.sway, p.y - h / 2, p.size, h);
+  }
+  g.globalAlpha = 1;
+}
+
+/* =========================================================
+   Main loop
+   ========================================================= */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (G.state === 'playing' && !G.paused){
+    G.timeLeft = Math.max(0, G.timeLeft - dt); G.used += dt;
+    updateTimer();
+    if (G.timeLeft <= 0) timeUp();
+  }
+  if (G.shown !== G.score){
+    const d = G.score - G.shown;
+    G.shown = Math.abs(d) < 1 ? G.score : G.shown + d * Math.min(1, dt * 9);
+    $('hudScore').textContent = fmt(G.shown);
+  }
+  drawRain(dt);
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   Screens & menus
+   ========================================================= */
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+function showModal(html, buttons = []){
+  const card = $('card');
+  card.innerHTML = html + '<div class="btns"></div>';
+  const wrap = card.querySelector('.btns');
+  const mk = b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
+    el.onclick = () => { Sound.init(); Sound.click(); b.fn(); }; return el; };
+  for (const b of buttons){
+    if (b.row){ const row = document.createElement('div'); row.className = 'row'; b.row.forEach(x => row.appendChild(mk(x))); wrap.appendChild(row); }
+    else wrap.appendChild(mk(b));
+  }
+  $('modal').classList.remove('hidden');
+  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+}
+function hideModal(){ $('modal').classList.add('hidden'); }
+let lastTouch = performance.now();
+function kioskTouch(){ lastTouch = performance.now(); }
+function showTitle(){
+  hideModal(); clearTimeout(G.missTimer);
+  G.round++; G.state = 'idle'; G.paused = false; rain.length = 0;
+  $('gameScreen').classList.remove('hurry');
+  showScreen('titleScreen');
+  const st = $('tsStage'); st.classList.remove('ready'); void st.offsetWidth; st.classList.add('ready');
+}
+const live = () => G.state === 'playing' || G.state === 'peek';
+function openSettings(){
+  const onGame = $('gameScreen').classList.contains('active');
+  if (onGame && (G.state === 'intro' || G.state === 'peek' || G.state === 'timeup')) return;
+  const inGame = onGame && G.state === 'playing';
+  if (inGame) G.paused = true;
+  const toggles = `<div class="toggles"><div class="tg"><button class="sq tgl-sfx" aria-label="Sound effects"></button><span>Sound</span></div><div class="tg"><button class="sq tgl-music" aria-label="Music"></button><span>Music</span></div></div>`;
+  const btns = inGame
+    ? [{ label:'Resume', cls:'', fn:() => { hideModal(); G.paused = false; } },
+       { row:[{ label:'Restart', cls:'small alt', fn:startRound }, { label:'Quit', cls:'small alt', fn:showTitle }] }]
+    : [{ label:'Close', cls:'', fn:hideModal }, { label:'How to play', cls:'small alt', fn:howToPlay }];
+  showModal(`<h2>${inGame ? 'Paused' : 'Settings'}</h2>${toggles}`, btns);
+  bindToggles();
+}
+function howToPlay(){
+  showModal(`<h2>How to play</h2>
+    <div class="pair-demo">${faceHTML(PAIRS[4], 'char')}${faceHTML(PAIRS[4], 'candy')}</div>
+    <ol class="howto">
+      <li>Tap a card to turn it over, then tap another.</li>
+      <li>A character and the candy in their colour make a pair.</li>
+      <li>Each pair scores ${KIOSK.matchPoints}. Pairs in a row score more.</li>
+      <li>Clear the board before the clock runs out. Every second left is worth ${KIOSK.secondPoints} points.</li>
+    </ol>`, [{ label:'Got it', cls:'', fn:hideModal }]);
+}
+function bindToggles(){
+  document.querySelectorAll('.tgl-sfx').forEach(b => {
+    if (!b.dataset.bound){ b.dataset.bound = 1; b.innerHTML = ICON_SFX;
+      b.onclick = () => { Sound.init(); Sound.setSfx(!Sound.sfx); Save.data.sfx = Sound.sfx; Save.store(); Sound.click(); bindToggles(); }; }
+    b.classList.toggle('off', !Sound.sfx);
+  });
+  document.querySelectorAll('.tgl-music').forEach(b => {
+    if (!b.dataset.bound){ b.dataset.bound = 1; b.innerHTML = ICON_MUSIC;
+      b.onclick = () => { Sound.init(); Sound.setMusic(!Sound.music); Save.data.music = Sound.music; Save.store(); Sound.click(); bindToggles(); }; }
+    b.classList.toggle('off', !Sound.music);
+  });
+}
+
+/* =========================================================
+   Boot
+   ========================================================= */
+Save.load();
+Sound.setSfx(Save.data.sfx !== false);
+Sound.setMusic(Save.data.music !== false);
+$('tsDare').innerHTML = `${(WORDS[Math.min(PAIRS.length, KIOSK.pairs)] || KIOSK.pairs).replace(/^./, c => c.toUpperCase())} pairs. ${KIOSK.time} seconds.<br>Don’t blink.`;
+$('btnMenu').innerHTML = $('btnTitleSettings').innerHTML = ICON_MENU;
+$('btnPlay').onclick = () => { Sound.init(); Sound.click(); startRound(); };
+$('btnTitleSettings').onclick = () => { Sound.init(); Sound.click(); openSettings(); };
+$('btnMenu').onclick = () => { Sound.click(); openSettings(); };
+grid.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) onTile(+b.dataset.i); });
+resizeFx();
+{ // reveal the start screen once the fonts and pictures are ready (fallback timer in case one is slow)
+  const stage = $('tsStage'), go = () => stage.classList.add('ready');
+  Promise.all([document.fonts ? document.fonts.ready : 0, ...[...stage.querySelectorAll('img')].map(i => (i.decode ? i.decode() : 0))].map(p => Promise.resolve(p).catch(() => {}))).then(go);
+  setTimeout(go, 2500);
+}
+// card art loads ahead of the first round
+['back.png', ...PAIRS.flatMap(p => [p.id + '.webp', p.id + '-candy.webp'])].forEach(f => { const im = new Image(); im.src = 'assets/cards/' + f; });
+document.addEventListener('pointerdown', () => Sound.init(), { once:true });
+// Kiosk idle return: an untouched start card, pause menu or result card goes back to the start screen.
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, kioskTouch, true));
+setInterval(() => {
+  const idle = (performance.now() - lastTouch) / 1000;
+  if (!$('gameScreen').classList.contains('active')){
+    if (!$('modal').classList.contains('hidden') && idle > KIOSK.menuIdle) hideModal();
+    return;
+  }
+  if (live() && !G.paused) return;
+  const limit = G.state === 'won' || G.state === 'lost' ? KIOSK.resultIdle : KIOSK.menuIdle;
+  if (idle > limit) showTitle();
+}, 1000);
+// Kiosk / touch-screen guards: no long-press menu, no pinch or double-tap zoom, no drag-ghost images.
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dragstart', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive:false });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$('gameScreen').classList.contains('active')) return;
+  if (G.paused){ hideModal(); G.paused = false; } else openSettings();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){
+    Sound.suspend();
+    if ($('gameScreen').classList.contains('active') && G.state === 'playing' && !G.paused) openSettings();
+  } else Sound.resume();
+});
+window.addEventListener('resize', () => { resizeFx(); layoutGrid(); });
+if (document.fonts) document.fonts.ready.then(layoutGrid);
+requestAnimationFrame(t => { last = t; frame(t); });
+// Debug hook for automated testing: open mix-and-match.html?debug
+if (/[?&]debug\b/.test(location.search)) window.__mm = { G, KIOSK, onTile, startRound, peek, showTitle, openSettings };
+})();
+</script>
+</body>
+</html>
