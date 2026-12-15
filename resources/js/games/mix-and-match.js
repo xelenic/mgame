@@ -1,4 +1,4 @@
-import { readGameConfig, recordPlay } from './kiosk';
+import { escapeHtml, readGameConfig, recordPlay, watchForNewSettings } from './kiosk';
 
 const CONFIG = readGameConfig();
 const CARDS = CONFIG.assetUrl + '/cards';
@@ -300,9 +300,9 @@ function finish(){
     const best = newBest ? `<div><span class="badge-best">Today’s high score</span></div>` : '';
     if (win) showModal(`<h2>You win.</h2><div class="final-score win">${fmt(G.score)}</div>
       <p>${cleared ? `All ${WORDS[G.total] || G.total} pairs in ${used} seconds.` : `${G.pairs} of ${G.total} pairs.`}</p>
-      <p class="prize">${KIOSK.winText}</p>${best}${results}`, BTNS_AFTER());
+      <p class="prize">${escapeHtml(KIOSK.winText)}</p>${best}${results}`, BTNS_AFTER());
     else showModal(`<h2>${G.pairs >= Math.min(KIOSK.winPairs, G.total) - 1 ? 'So close.' : 'Not today.'}</h2><div class="final-score">${fmt(G.score)}</div>
-      <p>You found ${G.pairs} of ${G.total} pairs. ${KIOSK.loseText}</p>${best}${results}`, BTNS_AFTER());
+      <p>You found ${G.pairs} of ${G.total} pairs. ${escapeHtml(KIOSK.loseText)}</p>${best}${results}`, BTNS_AFTER());
   }, win ? 1500 : 1900);
 }
 const BTNS_AFTER = () => [{ label:'Play again', cls:'', fn:startRound }, { label:'Done', cls:'small alt', fn:showTitle }];
@@ -380,12 +380,15 @@ function showModal(html, buttons = []){
 function hideModal(){ $('modal').classList.add('hidden'); }
 let lastTouch = performance.now();
 function kioskTouch(){ lastTouch = performance.now(); }
+// Between guests (start screen up, no card open) the kiosk picks up settings saved in the admin panel.
+const checkForNewSettings = watchForNewSettings(CONFIG, () => $('titleScreen').classList.contains('active') && $('modal').classList.contains('hidden'));
 function showTitle(){
   hideModal(); clearTimeout(G.missTimer);
   G.round++; G.state = 'idle'; G.paused = false; rain.length = 0;
   $('gameScreen').classList.remove('hurry');
   showScreen('titleScreen');
   const st = $('tsStage'); st.classList.remove('ready'); void st.offsetWidth; st.classList.add('ready');
+  checkForNewSettings();
 }
 const live = () => G.state === 'playing' || G.state === 'peek';
 function openSettings(){

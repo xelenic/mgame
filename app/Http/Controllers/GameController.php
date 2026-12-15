@@ -36,6 +36,7 @@ class GameController extends Controller
                 'settings' => $game->settings(),
                 'assetUrl' => $this->assetUrl(),
                 'playsUrl' => route('api.v1.games.plays.store', $game),
+                'settingsUrl' => route('api.v1.games.settings.show', $game),
             ],
         ]);
     }

@@ -7,6 +7,34 @@ export function readGameConfig(){
   return JSON.parse(document.getElementById('game-config').textContent);
 }
 
+/** Texts such as the win message are edited in the admin panel, so they go into the page as text, never as markup. */
+export function escapeHtml(text){
+  return String(text).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+}
+
+/**
+ * Reloads the page when an admin has saved new settings, but only while isIdle() says no guest is playing.
+ * Checks every minute, and whenever the returned function is called (e.g. on the way back to the start screen).
+ *
+ * @returns {() => void} check now
+ */
+export function watchForNewSettings(config, isIdle, everyMs = 60000){
+  const check = async () => {
+    if (!isIdle()) return;
+    try {
+      const response = await fetch(config.settingsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) return;
+      const { data } = await response.json();
+      const changed = Object.keys({ ...data, ...config.settings }).some(key => data[key] !== config.settings[key]);
+      if (changed && isIdle()) location.reload();
+    } catch (e) {
+      // offline: keep playing with the settings this page loaded with
+    }
+  };
+  setInterval(check, everyMs);
+  return check;
+}
+
 /**
  * Saves a finished round on the server and returns today's best across every kiosk.
  * Resolves to null when the server can't be reached in time, so the game can fall back to the

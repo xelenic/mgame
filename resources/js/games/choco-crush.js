@@ -1,4 +1,4 @@
-import { readGameConfig, recordPlay } from './kiosk';
+import { escapeHtml, readGameConfig, recordPlay, watchForNewSettings } from './kiosk';
 
 /* =========================================================
    Basics
@@ -1004,7 +1004,7 @@ function finishWin(){
     showModal(`<h2>You win.</h2>
       <div class="stars-row"><div class="st" id="ws0">${STAR(true, MARKS[0])}</div><div class="st" id="ws1">${STAR(true, MARKS[1])}</div><div class="st" id="ws2">${STAR(true, MARKS[2])}</div></div>
       <div class="final-score win">${fmt(G.score)}</div>
-      <p>${KIOSK.winText}</p>
+      <p>${escapeHtml(KIOSK.winText)}</p>
       ${newBest ? `<div class="win-extras"><span class="badge-best">Today’s high score</span></div>` : ''}
       ${resultsHTML(todayBest)}`, BTNS_AFTER());
     for (let i = 0; i < stars; i++) setTimeout(() => { const el = $('ws' + i); if (el){ el.classList.add('on'); Sound.star(i); } }, 380 + i * 400);
@@ -1020,7 +1020,7 @@ function finishLose(){
     if (G.round !== round || G.state !== 'lost') return;
     showModal(`<h2>${G.score >= KIOSK.target * .7 ? 'So close.' : 'Not today.'}</h2>
       <div class="final-score">${fmt(G.score)}</div>
-      <p>You needed <b>${fmt(KIOSK.target)}</b> points. ${KIOSK.loseText}</p>
+      <p>You needed <b>${fmt(KIOSK.target)}</b> points. ${escapeHtml(KIOSK.loseText)}</p>
       ${newBest ? `<div class="win-extras"><span class="badge-best">Today’s high score</span></div>` : ''}
       ${resultsHTML(todayBest)}`, BTNS_AFTER());
   }, 700);
@@ -1418,11 +1418,14 @@ function hideModal(){ $('modal').classList.add('hidden'); }
 function todayKey(){ const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 let lastTouch = performance.now();
 function kioskTouch(){ lastTouch = performance.now(); }
+// Between guests (start screen up, no card open) the kiosk picks up settings saved in the admin panel.
+const checkForNewSettings = watchForNewSettings(CONFIG, () => $('titleScreen').classList.contains('active') && $('modal').classList.contains('hidden'));
 function showTitle(){
   hideModal(); G.state = 'idle'; G.paused = false; G.activeBooster = null; tweens.length = 0; confetti.length = 0;
   $('gameScreen').classList.remove('hurry');
   showScreen('titleScreen');
   const st = $('tsStage'); st.classList.remove('ready'); void st.offsetWidth; st.classList.add('ready');   // replay the entrance
+  checkForNewSettings();
 }
 function openSettings(){
   const onGame = $('gameScreen').classList.contains('active');

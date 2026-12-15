@@ -23,6 +23,8 @@
         </li>
       @endforeach
     </ul>
+
+    <a class="launcher-admin" href="{{ route('admin.dashboard') }}">Admin</a>
   </div>
 </main>
 @endsection

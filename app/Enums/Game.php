@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\GameSetting;
 use Illuminate\Support\Number;
 
 enum Game: string
@@ -25,13 +26,35 @@ enum Game: string
     }
 
     /**
-     * The round settings the game script reads on boot.
+     * How each setting is defined and edited, keyed by the name the game script reads.
+     *
+     * @return array<string, array{default: int|bool|string, type: 'integer'|'boolean'|'text', label: string, help?: string, min?: int, max?: int, rules?: list<string>}>
+     */
+    public function settingFields(): array
+    {
+        return config("games.{$this->value}.settings");
+    }
+
+    /**
+     * @return array<string, int|bool|string>
+     */
+    public function defaultSettings(): array
+    {
+        return array_map(fn (array $field): int|bool|string => $field['default'], $this->settingFields());
+    }
+
+    /**
+     * The settings a round is played with: the defaults, overridden by whatever the admin panel saved.
+     * Saved values for settings that no longer exist are ignored.
      *
      * @return array<string, int|bool|string>
      */
     public function settings(): array
     {
-        return config("games.{$this->value}.settings");
+        $defaults = $this->defaultSettings();
+        $saved = GameSetting::query()->where('game', $this)->value('settings') ?? [];
+
+        return array_replace($defaults, array_intersect_key($saved, $defaults));
     }
 
     /**
