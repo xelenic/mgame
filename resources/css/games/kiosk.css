@@ -1,0 +1,94 @@
+  :root{
+    --sans:'All Together Sans','Arial Narrow',Arial,sans-serif;
+    --serif:'All Together Serif',Rockwell,Georgia,serif;
+    --wide:'All Together Serif Wide','All Together Serif',Rockwell,Georgia,serif;
+    --yellow:#ffd100; --brown:#591f05; --red:#d60000; --green:#00b036; --orange:#ff6600; --blue:#0e74e1; --tint:#fff3bf;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* 1rem tracks the viewport: 16px on a 430x900 phone, ~34px on a 1080x1920 kiosk */
+  html{font-size:clamp(12px,min(3.72vw,1.78vh),64px)}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  body{font-family:var(--sans);font-weight:700;color:var(--brown);user-select:none;-webkit-user-select:none;background:var(--yellow)}
+  canvas{display:block}
+  img{-webkit-user-drag:none;user-select:none}
+  #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+  #app{position:relative;z-index:1;height:100%}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;overflow:hidden}
+  .screen.active{display:flex;animation:fadeIn .35s ease both}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(1.2rem)}to{opacity:1;transform:none}}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* ---------- Buttons ---------- */
+  .btn{font:700 1.5rem/1 var(--serif);color:#fff;background:var(--red);border:none;border-radius:999px;padding:1rem 2.6rem 1.05rem;margin:.3rem;cursor:pointer;transition:transform .1s}
+  .btn:active{transform:scale(.95)}
+  .btn.alt{color:var(--brown);background:#fff;box-shadow:inset 0 0 0 .16rem var(--brown)}
+  .btn.small{font-size:1.15rem;padding:.8rem 1.6rem .85rem}
+  .btn.big{font-size:2.2rem;padding:1.05rem 4rem 1.15rem}
+  .sq{width:4.2rem;height:4.2rem;border-radius:50%;border:none;cursor:pointer;position:relative;padding:0;color:var(--brown);background:var(--yellow);
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;transition:transform .1s,opacity .2s}
+  .sq:active{transform:scale(.93)}
+  .sq > svg,.sq > img{width:58%;height:58%}
+  .sq.off{background:#eee6df;color:#9b7f70}
+  .off .wave{display:none}
+  .slash{display:none}
+  .off .slash{display:block}
+
+  /* white border round the M&M'S logo */
+  .brand{display:block;aspect-ratio:692/222;height:auto;object-fit:contain;pointer-events:none;
+    filter:drop-shadow(var(--b) 0 0 #fff) drop-shadow(calc(var(--b) * -1) 0 0 #fff) drop-shadow(0 var(--b) 0 #fff) drop-shadow(0 calc(var(--b) * -1) 0 #fff)}
+  /* ---------- Start screen ---------- */
+  #titleScreen{background:#fff;container-type:size}
+  .ts-arc{position:absolute;left:50%;bottom:53cqh;width:max(94cqh,150cqw);aspect-ratio:1;border-radius:50%;background:var(--yellow);transform:translateX(-50%)}
+  .ts-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:9/16;width:min(100cqw,calc(100cqh * 9 / 16));container-type:size}
+  .ts-stage > *{position:absolute}
+  .ts-brand{--b:.75cqw;left:17%;top:5.2%;width:66%}
+  .ts-title{left:0;right:0;top:19.6%;margin:0;text-align:center;font:900 16cqw/.86 var(--wide);letter-spacing:-.02em}
+  .ts-dare{left:0;right:0;top:37.2%;margin:0;text-align:center;font-size:5cqw;line-height:1.2}
+  .ts-crew{left:3%;top:49%;width:94%;height:auto;pointer-events:none}
+  .ts-play{left:50%;bottom:5%;margin:0;width:50%;translate:-50% 0;padding:3.6cqw 0 4cqw;font-size:9cqw}
+  .ts-gear{right:6%;bottom:6.2%;width:12cqw;height:12cqw}
+  .ts-stage:not(.ready) > *{opacity:0}
+  .ts-stage.ready > *{animation:rise .6s ease-out both}
+  .ts-stage.ready .ts-crew{animation-delay:.15s}
+  .ts-stage.ready .ts-play,.ts-stage.ready .ts-gear{animation-delay:.3s}
+
+  /* ---------- Game ---------- */
+  #gameScreen{background:var(--yellow)}
+  /* the arc from the book, rising behind the boosters */
+  #gameScreen::before{content:"";position:absolute;left:50%;top:76vh;width:max(150vw,94vh);aspect-ratio:1;border-radius:50%;background:#fff;transform:translateX(-50%)}
+  #gameScreen > *{position:relative;z-index:1}
+  .topbar{width:100%;max-width:44rem;flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem .4rem;padding:1.4rem 1.2rem 0;text-align:center}
+  .game-brand{--b:.22rem;width:13.5rem;grid-column:1 / -1;justify-self:center}
+  .tb-side:nth-of-type(1){text-align:left}
+  .tb-side:last-child{text-align:right}
+  .tb-label{display:block;font-size:1.05rem;line-height:1}
+  .tb-num{font:700 2.5rem/1.05 var(--serif);font-variant-numeric:tabular-nums}
+  #timeBadge{display:inline-block;transform-origin:100% 60%}
+  #timeBadge.low{color:var(--red);animation:lowPulse .5s ease-in-out infinite alternate}
+  @keyframes lowPulse{to{transform:scale(1.14)}}
+  /* last seconds: red edge */
+  #gameScreen::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 .7rem var(--red)}
+  #gameScreen.hurry::after{animation:hurry .5s ease-in-out infinite alternate}
+  @keyframes hurry{from{opacity:.15}to{opacity:1}}
+
+  /* ---------- Cards ---------- */
+  /* no stacking context on .modal itself, so the win rain (#fx, 60) falls between the tint (40) and the card (65) */
+  .modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem}
+  .modal::before{content:"";position:fixed;inset:0;z-index:40;background:rgba(89,31,5,.72)}
+  .modal.hidden{display:none}
+  .card{position:relative;z-index:65;width:min(92vw,25rem);padding:2.2rem 1.6rem 1.5rem;border-radius:2rem;text-align:center;background:#fff;animation:rise .35s ease-out both}
+  .card h2{margin:0 0 .7rem;font:700 2.9rem/1 var(--serif)}
+  .card p{text-wrap:balance;margin:.6rem 0;font-size:1.25rem;line-height:1.35}
+  .card .btns{display:flex;flex-direction:column;align-items:center;margin-top:1.1rem}
+  .card .row{display:flex;justify-content:center;flex-wrap:wrap}
+  .final-score{font:900 3.1rem/1.1 var(--wide);letter-spacing:-.02em}
+  .final-score.win{color:var(--red)}
+  .badge-best{display:inline-block;padding:.45rem 1rem;border-radius:999px;background:var(--yellow);font-size:1.1rem;line-height:1}
+  .results{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:1rem 0 0}
+  .results.four{grid-template-columns:repeat(2,1fr)}
+  .results .res{background:var(--tint);border-radius:.9rem;padding:.65rem .3rem .55rem}
+  .results span{display:block;font-size:.95rem;line-height:1.1}
+  .results b{display:block;font:700 1.5rem/1.2 var(--serif)}
+  .toggles{display:flex;gap:2rem;justify-content:center;margin:1.2rem 0 .3rem}
+  .tg{display:flex;flex-direction:column;align-items:center;gap:.6rem;font-size:1.15rem;line-height:1}

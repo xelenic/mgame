@@ -1,0 +1,47 @@
+@import './kiosk.css';
+
+  .tb-num small{font-size:.6em;opacity:.55}
+  .meters{position:relative;width:100%;max-width:44rem;padding:.9rem 1.2rem 0;flex:0 0 auto}
+  .meter{position:relative;height:.4rem;border-radius:999px;background:#fff}
+  .meter i{display:block;height:100%;width:100%;border-radius:999px;background:var(--brown)}
+  .meter i.low{background:var(--red)}
+  .game-mid{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+  /* messages sit over the timer bar, which is idle while they show */
+  .note{position:absolute;left:0;right:0;top:calc(.9rem + .2rem);display:flex;justify-content:center;transform:translateY(-50%);pointer-events:none}
+  .note span{padding:.6rem 1.3rem;border-radius:999px;background:#fff;font-size:1.3rem;line-height:1;animation:pop .25s ease-out}
+  .note span:empty{display:none}
+  /* --cols, --cw (card width) and --gap come from layoutGrid(): the biggest 4:5 cards that fit the screen */
+  .grid{--cols:3;--cw:6rem;--gap:.6rem;display:grid;grid-template-columns:repeat(var(--cols),var(--cw));grid-auto-rows:calc(var(--cw) * 1.25);gap:var(--gap)}
+  .tile{position:relative;border:0;padding:0;margin:0;background:none;cursor:pointer;perspective:50rem;font:inherit;color:inherit}
+  .tile .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}
+  .tile.up .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:1.1rem;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 .22rem #fff}
+  /* back.png: yellow circle with the m centred by its actual edges (text centring would sit it low) */
+  .back{background:var(--brown) var(--card-back) center/56% no-repeat}
+  .front{transform:rotateY(180deg);background:var(--c)}
+  .front img{position:absolute;pointer-events:none}
+  .front.char img{left:5%;width:90%;bottom:7%;height:85%;object-fit:contain;object-position:50% 100%}
+  .front.candy::before{content:"";position:absolute;left:50%;top:50%;width:68%;aspect-ratio:1;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+  .front.candy img{left:50%;top:50%;width:46%;height:46%;object-fit:contain;transform:translate(-50%,-50%)}
+  .tile:disabled{cursor:default}
+  .tile.miss{animation:miss .38s ease-in-out}
+  @keyframes miss{20%,60%{transform:translateX(-4%)}40%,80%{transform:translateX(4%)}}
+  .tile.got{animation:got .45s ease-out}
+  @keyframes got{50%{transform:scale(1.07)}}
+  .tile.done .front::after{content:"";position:absolute;top:5%;right:5%;width:24%;aspect-ratio:1;border-radius:50%;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23591f05' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
+  /* after the round, cards that were never matched get a brown tint */
+  .gone .tile:not(.done) .front::after{content:"";position:absolute;inset:0;background:rgba(89,31,5,.5)}
+  #gameScreen > .float{position:absolute;z-index:5;transform:translate(-50%,-50%);font:700 2.2rem/1 var(--serif);color:#fff;pointer-events:none;
+    -webkit-text-stroke:.3rem var(--brown);paint-order:stroke fill;animation:floatUp 1s ease-out both}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-140%)}}
+  .tray{flex:0 0 auto;width:100%;display:flex;justify-content:center;padding:.2rem 1rem calc(1.4rem + env(safe-area-inset-bottom))}
+  #btnMenu{width:3.8rem;height:3.8rem;background:#fff;box-shadow:inset 0 0 0 .16rem var(--brown)}
+
+
+  /* ---------- Cards (modal) ---------- */
+  .card p.prize{padding:.8rem 1rem;border-radius:1rem;background:var(--yellow)}
+  .pair-demo{display:flex;justify-content:center;gap:.6rem;margin:.4rem 0 1rem;--cw:4.6rem}
+  .pair-demo .face{position:relative;width:4.6rem;height:5.75rem;transform:none}
+  .howto{text-wrap:pretty;text-align:left;font-size:1.12rem;line-height:1.3;margin:0;padding-left:1.3rem}
+  .howto li{margin:.55rem 0}
